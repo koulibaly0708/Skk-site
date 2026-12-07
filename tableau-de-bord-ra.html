@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tableau de bord RA</title>
+<style>
+:root{--vert:#0e5a3a;--accent:#0e5a3a;--fond:#f5f7f4;--carte:#fff;--encre:#1b2420;--gris:#5d6a63;--trait:#cfd8d2;--ok:#e6f1ea;--attente:#fff3d6;--attente-t:#7a4f00;--err:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#6fd49b;--fond:#0f1512;--carte:#18211c;--encre:#e8efea;--gris:#9fb0a6;--trait:#2c3a33;--ok:#183626;--attente:#3a2f12;--attente-t:#f0c766;--err:#ff8a80}}
+:root[data-theme="dark"]{--accent:#6fd49b;--fond:#0f1512;--carte:#18211c;--encre:#e8efea;--gris:#9fb0a6;--trait:#2c3a33;--ok:#183626;--attente:#3a2f12;--attente-t:#f0c766;--err:#ff8a80}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.5 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.ent{text-align:center;color:#fff;padding:20px 16px 16px;background:radial-gradient(circle at 100% 100%,#f7c61a 0,rgba(247,198,26,.85) 8%,rgba(247,198,26,0) 26%),linear-gradient(135deg,#0a4a31,#12804a)}
+.ent h1{margin:0 0 2px;font-size:1.5rem;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.ent p{margin:0 0 14px;font-size:.92rem;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+nav{display:inline-flex;gap:4px;background:rgba(255,255,255,.18);padding:4px;border-radius:999px}
+nav a{color:#fff;text-decoration:none;padding:7px 16px;border-radius:999px;font-weight:600;font-size:.92rem}
+nav a[aria-current="page"]{background:#fff;color:#0a4a31}
+main{max-width:960px;margin:0 auto;padding:20px 16px 32px}
+.etat{color:var(--gris);margin:0 0 12px}
+.barre{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+label{font-weight:600}
+input,select{font:inherit;padding:11px 12px;border:1px solid var(--gris);border-radius:6px;background:var(--carte);color:var(--encre);width:100%}
+.barre input{width:auto}
+:focus-visible{outline:3px solid #f0b429;outline-offset:1px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--carte);border:1px solid var(--trait);border-left:4px solid var(--vert);border-radius:8px;padding:12px 14px}
+.kpi span{display:block;color:var(--gris);font-size:.88rem}
+.kpi strong{font-size:1.35rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.j{display:none}
+body.jeudi .kpi.j{display:block}body.jeudi th.j,body.jeudi td.j{display:table-cell}
+.tab{overflow-x:auto;background:var(--carte);border:1px solid var(--trait);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--trait);white-space:nowrap}
+th{font-size:.88rem;color:var(--gris)}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;border-bottom:0;background:var(--ok)}
+.pastille{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.85rem;font-weight:600}
+.recu{background:var(--ok);color:var(--accent)}.att{background:var(--attente);color:var(--attente-t)}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:20px;max-width:480px;margin:0 auto}
+.champ{margin-bottom:18px}.champ label{display:block;margin-bottom:6px}
+.mt{position:relative}.mt input{padding-right:62px}
+.mt span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--accent)}
+.jeu{border-left:4px solid #f0b429;padding:14px 14px 0;margin-bottom:18px;background:var(--attente);border-radius:0 6px 6px 0}
+.err{color:var(--err);font-size:.85rem;margin:6px 0 0;min-height:1.2em}
+button{font:inherit;font-weight:600;padding:12px 18px;border-radius:6px;border:1px solid var(--vert);cursor:pointer;background:var(--vert);color:#fff;width:100%}
+button.sec{background:transparent;color:var(--accent)}
+.succes{text-align:center;background:var(--ok);border-radius:12px;padding:18px;margin-bottom:16px}
+.succes h2{margin:8px 0 4px;font-size:1.25rem;color:var(--accent)}
+.succes p{margin:0;color:var(--gris)}
+
+.barre{flex-wrap:wrap}
+.barre button{width:auto;padding:10px 14px}
+.barre .esp{flex:1}
+</style>
+</head>
+<body>
+<header class="ent">
+  <h1>Tableau de bord RA</h1>
+  <p>Remontées de l’encaisse physique journalière</p>
+</header>
+<main>
+  <div class="barre">
+    <label for="jour">Date</label><input type="date" id="jour">
+    <span class="esp"></span>
+    <button class="sec" id="actualiser" type="button">Actualiser</button>
+    <button class="sec" id="export" type="button">Export Excel</button>
+    <button class="sec" id="histo" type="button">Historique</button>
+  </div>
+  <p class="etat" id="etat" aria-live="polite">Chargement…</p>
+  <div id="v-jour">
+  <div class="kpis">
+    <div class="kpi"><span>Encaisse totale</span><strong id="k-total">0 GNF</strong></div>
+    <div class="kpi"><span>Points de service remontés</span><strong id="k-n">0</strong></div>
+    <div class="kpi j"><span>UV Credit Money</span><strong id="k-uv">0 GNF</strong></div>
+    <div class="kpi j"><span>Orange Money</span><strong id="k-om">0 GNF</strong></div>
+  </div>
+  <div class="tab"><table>
+    <thead><tr><th>Point de service</th><th>Statut</th><th class="n">Encaisse (GNF)</th><th class="n j">UV Credit Money</th><th class="n j">Orange Money</th><th>Envoyé à</th></tr></thead>
+    <tbody id="lignes"></tbody><tfoot id="pied"></tfoot>
+  </table></div>
+  </div>
+
+  <section id="v-histo" hidden>
+    <div class="tab"><table>
+      <thead><tr><th>Date</th><th>Point de service</th><th class="n">Encaisse (GNF)</th><th class="n">UV Credit Money</th><th class="n">Orange Money</th><th>Envoyé le</th></tr></thead>
+      <tbody id="h-lignes"></tbody>
+    </table></div>
+    <p class="etat" id="h-vide" hidden>Aucune remontée enregistrée pour le moment.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  /* ====== CONFIGURATION ======
+     API_URL : adresse de la future base de données (GET, renvoie la liste JSON des remontées).
+     Laissée vide, le tableau lit les remontées enregistrées sur cet appareil par le formulaire. */
+  var API_URL = "";
+  var ACTUALISATION_SECONDES = 60;
+  var CLE = "remontees_historique_v1";
+
+  var SERVICES = [["Kouroussa",321],["Kaboukaria",345],["Komola",346],["Saraya",347],["Koumana",355],["Banfelé",356],["Kiniero",363]];
+  var $ = function (i) { return document.getElementById(i); };
+  var base = [], source = "", maj = null, erreurSource = "", enHisto = false;
+
+  function fmt(n) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); }
+  function aujourdhui() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function jeudi(iso) { var p = (iso || "").split("-"); return p.length === 3 && new Date(+p[0], +p[1] - 1, +p[2]).getDay() === 4; }
+  function cell(tr, txt, cls) { var td = document.createElement("td"); td.textContent = txt; if (cls) td.className = cls; tr.appendChild(td); return td; }
+
+  /* Format commun avec le formulaire : { code, service, date, montant, jeudi, uv, om, envoye } */
+  function norm(e) {
+    var m = /\((\d+)\)\s*$/.exec(e.service || "");
+    return { code: +(e.code || (m ? m[1] : 0)), date: e.date, montant: +e.montant || 0, jeudi: !!e.jeudi, uv: +e.uv || 0, om: +e.om || 0, envoye: e.envoye || "" };
+  }
+
+  async function charger() {
+    erreurSource = "";
+    if (API_URL) {
+      try {
+        var r = await fetch(API_URL, { cache: "no-store" });
+        if (!r.ok) throw new Error("http");
+        var j = await r.json();
+        base = (Array.isArray(j) ? j : (j.data || [])).map(norm);
+        source = "Base de données";
+      } catch (e) { base = []; erreurSource = "Base de données injoignable."; }
+    } else {
+      try { base = JSON.parse(localStorage.getItem(CLE) || "[]").map(norm); source = "Cet appareil"; }
+      catch (e) { base = []; erreurSource = "Lecture des remontées impossible sur ce navigateur."; }
+    }
+    maj = new Date();
+    rendu();
+  }
+
+  function rendu() {
+    var toutes = base, d = $("jour").value, jeu = jeudi(d), par = {};
+    document.body.classList.toggle("jeudi", jeu);
+    toutes.forEach(function (e) {
+      if (e.date === d && (!par[e.code] || e.envoye > par[e.code].envoye)) par[e.code] = e;
+    });
+    var tb = $("lignes"), pied = $("pied"), tot = 0, uv = 0, om = 0, n = 0;
+    tb.textContent = ""; pied.textContent = "";
+    SERVICES.forEach(function (s) {
+      var e = par[s[1]], tr = document.createElement("tr");
+      cell(tr, s[0] + " (" + s[1] + ")");
+      var st = cell(tr, ""), p = document.createElement("span");
+      p.className = "pastille " + (e ? "recu" : "att"); p.textContent = e ? "Remonté" : "En attente"; st.appendChild(p);
+      cell(tr, e ? fmt(e.montant) : "–", "n");
+      cell(tr, e && e.jeudi ? fmt(e.uv) : "–", "n j");
+      cell(tr, e && e.jeudi ? fmt(e.om) : "–", "n j");
+      var h = e && e.envoye ? new Date(e.envoye) : null;
+      cell(tr, h && !isNaN(h) ? h.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "–");
+      tb.appendChild(tr);
+      if (e) { n++; tot += e.montant; uv += e.uv; om += e.om; }
+    });
+    var f = document.createElement("tr");
+    cell(f, "Total"); cell(f, n + " / " + SERVICES.length); cell(f, fmt(tot), "n"); cell(f, fmt(uv), "n j"); cell(f, fmt(om), "n j"); cell(f, "");
+    pied.appendChild(f);
+    $("k-total").textContent = fmt(tot) + " GNF";
+    $("k-n").textContent = n + " / " + SERVICES.length;
+    $("k-uv").textContent = fmt(uv) + " GNF";
+    $("k-om").textContent = fmt(om) + " GNF";
+
+    var parts = [];
+    if (erreurSource) parts.push(erreurSource);
+    else if (source) parts.push("Source : " + source + " (" + base.length + " remontée" + (base.length > 1 ? "s" : "") + ")");
+    if (maj) parts.push("Mis à jour à " + maj.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
+    $("etat").textContent = parts.join(" · ");
+    if (enHisto) renduHisto();
+  }
+
+  function dateFr(iso) { return (iso || "").split("-").reverse().join("/"); }
+  function nomService(code) {
+    var nom = "Code " + code;
+    SERVICES.forEach(function (s) { if (s[1] === code) nom = s[0] + " (" + s[1] + ")"; });
+    return nom;
+  }
+  function listeHisto() {
+    var uniques = {};
+    base.forEach(function (e) {
+      var k = e.date + "_" + e.code;
+      if (!uniques[k] || e.envoye > uniques[k].envoye) uniques[k] = e;
+    });
+    var liste = Object.keys(uniques).map(function (k) { return uniques[k]; });
+    liste.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.envoye < b.envoye ? 1 : -1); });
+    return liste;
+  }
+  function renduHisto() {
+    var liste = listeHisto(), tb = $("h-lignes"); tb.textContent = "";
+    liste.forEach(function (e) {
+      var tr = document.createElement("tr"), h = e.envoye ? new Date(e.envoye) : null;
+      cell(tr, dateFr(e.date)); cell(tr, nomService(e.code)); cell(tr, fmt(e.montant), "n");
+      cell(tr, e.jeudi ? fmt(e.uv) : "–", "n"); cell(tr, e.jeudi ? fmt(e.om) : "–", "n");
+      cell(tr, h && !isNaN(h) ? h.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "–");
+      tb.appendChild(tr);
+    });
+    $("h-vide").hidden = liste.length > 0;
+  }
+
+  /* ---------- Export Excel (.xlsx) ---------- */
+  function crc32(b) {
+    var t = crc32.t;
+    if (!t) { t = crc32.t = []; for (var n = 0; n < 256; n++) { var c0 = n; for (var k = 0; k < 8; k++) c0 = c0 & 1 ? 0xEDB88320 ^ (c0 >>> 1) : c0 >>> 1; t[n] = c0 >>> 0; } }
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 255] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zip(fichiers) {
+    var enc = new TextEncoder(), parts = [], centrale = [], pos = 0;
+    fichiers.forEach(function (f) {
+      var nom = enc.encode(f.nom), d = enc.encode(f.texte), crc = crc32(d);
+      var l = new DataView(new ArrayBuffer(30));
+      l.setUint32(0, 0x04034b50, true); l.setUint16(4, 20, true); l.setUint16(6, 0x0800, true); l.setUint16(12, 0x21, true);
+      l.setUint32(14, crc, true); l.setUint32(18, d.length, true); l.setUint32(22, d.length, true); l.setUint16(26, nom.length, true);
+      parts.push(new Uint8Array(l.buffer), nom, d);
+      var c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true);
+      c.setUint32(16, crc, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, nom.length, true); c.setUint32(42, pos, true);
+      centrale.push(new Uint8Array(c.buffer), nom);
+      pos += 30 + nom.length + d.length;
+    });
+    var taille = 0; centrale.forEach(function (x) { taille += x.length; });
+    var fin = new DataView(new ArrayBuffer(22));
+    fin.setUint32(0, 0x06054b50, true); fin.setUint16(8, fichiers.length, true); fin.setUint16(10, fichiers.length, true);
+    fin.setUint32(12, taille, true); fin.setUint32(16, pos, true);
+    return new Blob(parts.concat(centrale, [new Uint8Array(fin.buffer)]), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function ligneXml(r, vals, entete) {
+    var x = '<row r="' + r + '">';
+    vals.forEach(function (v, i) {
+      if (v === null || v === "") return;
+      var ref = String.fromCharCode(65 + i) + r;
+      if (typeof v === "number") x += '<c r="' + ref + '" s="2"><v>' + v + '</v></c>';
+      else x += '<c r="' + ref + '" t="inlineStr"' + (entete ? ' s="1"' : "") + '><is><t>' + esc(v) + '</t></is></c>';
+    });
+    return x + "</row>";
+  }
+  function classeur(liste) {
+    var NS = "http://schemas.openxmlformats.org/";
+    var lignes = ligneXml(1, ["Date", "Code", "Point de service", "Encaisse (GNF)", "UV Credit Money", "Orange Money", "Envoyé le"], true);
+    liste.forEach(function (e, i) {
+      var h = e.envoye ? new Date(e.envoye) : null;
+      lignes += ligneXml(i + 2, [dateFr(e.date), e.code, nomService(e.code), e.montant, e.jeudi ? e.uv : null, e.jeudi ? e.om : null,
+        h && !isNaN(h) ? h.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : ""], false);
+    });
+    var largeurs = [12, 8, 24, 16, 18, 16, 20].map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join("");
+    var tete = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    return zip([
+      { nom: "[Content_Types].xml", texte: tete + '<Types xmlns="' + NS + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+      { nom: "_rels/.rels", texte: tete + '<Relationships xmlns="' + NS + 'package/2006/relationships"><Relationship Id="rId1" Type="' + NS + 'officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { nom: "xl/workbook.xml", texte: tete + '<workbook xmlns="' + NS + 'spreadsheetml/2006/main" xmlns:r="' + NS + 'officeDocument/2006/relationships"><sheets><sheet name="Remontées" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+      { nom: "xl/_rels/workbook.xml.rels", texte: tete + '<Relationships xmlns="' + NS + 'package/2006/relationships"><Relationship Id="rId1" Type="' + NS + 'officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + NS + 'officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { nom: "xl/styles.xml", texte: tete + '<styleSheet xmlns="' + NS + 'spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' },
+      { nom: "xl/worksheets/sheet1.xml", texte: tete + '<worksheet xmlns="' + NS + 'spreadsheetml/2006/main"><cols>' + largeurs + '</cols><sheetData>' + lignes + '</sheetData></worksheet>' }
+    ]);
+  }
+
+  $("jour").value = aujourdhui();
+  $("jour").max = aujourdhui();
+  $("jour").addEventListener("change", rendu);
+  $("actualiser").addEventListener("click", charger);
+  $("export").addEventListener("click", function () {
+    var liste = listeHisto();
+    if (!liste.length) { $("etat").textContent = "Aucune remontée à exporter."; return; }
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(classeur(liste));
+    a.download = "remontees-" + aujourdhui() + ".xlsx";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  });
+  $("histo").addEventListener("click", function () {
+    enHisto = !enHisto;
+    $("v-jour").hidden = enHisto;
+    $("v-histo").hidden = !enHisto;
+    $("jour").disabled = enHisto;
+    $("histo").textContent = enHisto ? "Tableau de bord" : "Historique";
+    if (enHisto) renduHisto();
+  });
+
+  charger();
+  if (API_URL) setInterval(charger, ACTUALISATION_SECONDES * 1000);
+})();
+</script>
+</body>
+</html>
