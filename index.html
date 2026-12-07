@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remontée de l’encaisse physique journalière</title>
+<style>
+  :root {
+    --vert: #0e5a3a;
+    --vert-clair: #e6f1ea;
+    --encre: #1b2420;
+    --gris: #5d6a63;
+    --trait: #cfd8d2;
+    --fond: #f5f7f4;
+    --carte: #ffffff;
+    --erreur: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--fond);
+    color: var(--encre);
+    line-height: 1.5;
+    padding: 24px 16px;
+  }
+  main {
+    max-width: 480px;
+    margin: 0 auto;
+    background: var(--carte);
+    border: 1px solid var(--trait);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(14, 90, 58, .12);
+  }
+  .entete {
+    position: relative;
+    overflow: hidden;
+    padding: 18px 16px 20px;
+    text-align: center;
+    color: #fff;
+    background:
+      radial-gradient(circle at 100% 100%, #f7c61a 0, rgba(247, 198, 26, .85) 10%, rgba(247, 198, 26, 0) 30%),
+      linear-gradient(135deg, #0a4a31 0%, #12804a 100%);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .entete::before, .entete::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .28);
+    pointer-events: none;
+  }
+  .entete::before { width: 190px; height: 190px; right: -50px; top: -80px; }
+  .entete::after { width: 120px; height: 120px; right: 40px; bottom: -70px; border-color: rgba(10, 74, 49, .25); }
+  .icone {
+    width: 38px; height: 38px; margin: 0 auto 8px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .18);
+    border: 1px solid rgba(255, 255, 255, .35);
+  }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; line-height: 1.25; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+  .intro { margin: 0; font-size: .9rem; line-height: 1.4; opacity: .95; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+  #formulaire { padding: 24px; }
+  .champ { margin-bottom: 20px; }
+  label { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 6px; }
+  .ico { width: 20px; height: 20px; flex: none; color: var(--vert); }
+  select, input {
+    width: 100%;
+    font: inherit;
+    padding: 12px;
+    border: 1px solid var(--gris);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--encre);
+  }
+  select:focus, input:focus, button:focus-visible {
+    outline: 3px solid #f0b429;
+    outline-offset: 1px;
+  }
+  .montant { position: relative; }
+  .montant input { padding-right: 64px; text-align: left; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  .montant span {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    font-weight: 700; color: var(--vert); pointer-events: none;
+  }
+  .jeudi { border-left: 4px solid #f0b429; background: #fffaf0; padding: 16px 16px 0; margin-bottom: 20px; border-radius: 0 4px 4px 0; }
+  .jeudi > p { margin: 0 0 14px; font-weight: 600; }
+  .lettres { margin: 6px 0 0; font-size: .85rem; color: var(--gris); min-height: 1.3em; }
+  .erreur { color: var(--erreur); font-size: .85rem; margin: 6px 0 0; min-height: 1.2em; }
+  .invalide { border-color: var(--erreur); }
+  .actions { display: flex; gap: 12px; margin-top: 8px; }
+  button {
+    font: inherit; font-weight: 600; padding: 13px 18px; border-radius: 4px; cursor: pointer;
+    border: 1px solid var(--vert);
+  }
+  .principal { background: var(--vert); color: #fff; flex: 1; }
+  .principal:hover { background: #0a4a2f; }
+  .secondaire { background: #fff; color: var(--vert); }
+  .secondaire:hover { background: var(--vert-clair); }
+  #recap { display: none; padding: 24px; }
+  #recap.visible { display: block; }
+  .succes {
+    text-align: center;
+    background: var(--vert-clair);
+    border: 1px solid #b9d9c5;
+    border-radius: 14px;
+    padding: 18px 16px;
+    margin-bottom: 20px;
+  }
+  .coche {
+    width: 52px; height: 52px; margin: 0 auto 10px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0e5a3a, #1c9a5a);
+    box-shadow: 0 0 0 6px rgba(28, 154, 90, .18);
+    animation: pop .45s ease-out;
+  }
+  @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+  #recap h2 { font-size: 1.3rem; line-height: 1.3; margin: 0; color: #0a4a31; }
+  @media (prefers-reduced-motion: reduce) { .coche { animation: none; } }
+  dl { margin: 0 0 20px; border: 1px solid var(--trait); border-radius: 4px; }
+  dl div { display: flex; justify-content: space-between; gap: 12px; padding: 12px; }
+  dl div + div { border-top: 1px solid var(--trait); }
+  dt { color: var(--gris); }
+  dd { margin: 0; font-weight: 700; text-align: right; }
+  #formulaire.cache { display: none; }
+  .copie { margin: 10px 0 0; font-size: .9rem; color: var(--vert); min-height: 1.3em; }
+  .pied { padding: 0 24px 24px; }
+  .pied button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .pied .ico { color: currentColor; }
+  #historique { display: none; padding: 24px; }
+  #historique.visible { display: block; }
+  #historique h2 { font-size: 1.2rem; margin: 0 0 4px; color: #0a4a31; }
+  .compte { margin: 0 0 16px; color: var(--gris); font-size: .95rem; }
+  .liste { list-style: none; margin: 0 0 20px; padding: 0; }
+  .item { border: 1px solid var(--trait); border-left: 4px solid var(--vert); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .item-tete { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .item-tete span { color: var(--gris); white-space: nowrap; }
+  .ligne { display: flex; justify-content: space-between; gap: 12px; font-size: .95rem; }
+  .ligne span { color: var(--gris); }
+  .ligne strong { font-variant-numeric: tabular-nums; }
+  .envoye { margin: 8px 0 0; font-size: .8rem; color: var(--gris); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    main { border: none; }
+    .actions { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="entete">
+    <div class="icone" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>
+    </div>
+    <h1>Remontée de l’encaisse<br>physique journalière</h1>
+    <p class="intro">Formulaire de saisie des agents de crédit</p>
+  </header>
+
+  <form id="formulaire" novalidate>
+
+    <div class="champ">
+      <label for="service"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Point de service</label>
+      <select id="service" required>
+        <option value="">Choisir un point de service</option>
+        <option>Kouroussa (321)</option>
+        <option>Kaboukaria (345)</option>
+        <option>Komola (346)</option>
+        <option>Saraya (347)</option>
+        <option>Koumana (355)</option>
+        <option>Banfelé (356)</option>
+        <option>Kiniero (363)</option>
+      </select>
+      <p class="erreur" id="err-service"></p>
+    </div>
+
+    <div class="champ">
+      <label for="date"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Date</label>
+      <input type="date" id="date" required>
+      <p class="erreur" id="err-date"></p>
+    </div>
+
+    <div class="champ">
+      <label for="montant"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>Montant de l’encaisse physique</label>
+      <div class="montant">
+        <input type="text" id="montant" class="mnt" inputmode="numeric" autocomplete="off" placeholder="0" required>
+        <span>GNF</span>
+      </div>
+      <p class="erreur" id="err-montant"></p>
+    </div>
+
+    <div class="jeudi" id="bloc-jeudi" hidden>
+      <p>Champs supplémentaires du jeudi</p>
+      <div class="champ">
+        <label for="uv"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>UV Credit Money</label>
+        <div class="montant">
+          <input type="text" id="uv" class="mnt" inputmode="numeric" autocomplete="off" placeholder="0">
+          <span>GNF</span>
+        </div>
+        <p class="erreur" id="err-uv"></p>
+      </div>
+      <div class="champ">
+        <label for="om"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Orange Money</label>
+        <div class="montant">
+          <input type="text" id="om" class="mnt" inputmode="numeric" autocomplete="off" placeholder="0">
+          <span>GNF</span>
+        </div>
+        <p class="erreur" id="err-om"></p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="reset" class="secondaire" id="effacer">Effacer</button>
+      <button type="submit" class="principal">Envoyer</button>
+    </div>
+  </form>
+
+  <section id="recap" aria-live="polite">
+    <div class="succes">
+      <div class="coche" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </div>
+      <h2>Encaisse envoyée avec succès</h2>
+    </div>
+    <dl>
+      <div><dt>Point de service</dt><dd id="r-service"></dd></div>
+      <div><dt>Date</dt><dd id="r-date"></dd></div>
+      <div><dt>Encaisse physique</dt><dd id="r-montant"></dd></div>
+      <div id="r-uv-ligne" hidden><dt>UV Credit Money</dt><dd id="r-uv"></dd></div>
+      <div id="r-om-ligne" hidden><dt>Orange Money</dt><dd id="r-om"></dd></div>
+    </dl>
+    <div class="actions">
+      <button type="button" class="principal" id="copier">Copier le récapitulatif</button>
+      <button type="button" class="secondaire" id="imprimer">Imprimer</button>
+    </div>
+    <p class="copie" id="msg-copie"></p>
+    <div class="actions">
+      <button type="button" class="secondaire" id="nouvelle">Nouvelle remontée</button>
+    </div>
+  </section>
+
+  <section id="historique">
+    <h2>Historique de mes remontées</h2>
+    <p class="compte" id="compte"></p>
+    <ul class="liste" id="liste"></ul>
+    <div class="actions">
+      <button type="button" class="secondaire" id="retour">Retour au formulaire</button>
+    </div>
+  </section>
+
+  <footer class="pied" id="pied">
+    <button type="button" class="secondaire" id="btn-histo">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
+      Historique de mes remontées
+    </button>
+  </footer>
+</main>
+
+<script>
+(function () {
+  /* ====== CONFIGURATION ======
+     API_URL : adresse de la future base de données (reçoit chaque remontée en POST, au format JSON).
+     Laissée vide, la remontée est seulement conservée dans l’historique de cet appareil. */
+  var API_URL = "";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $("formulaire"), recap = $("recap");
+  var champDate = $("date"), champMontant = $("montant"), champService = $("service");
+  var champUV = $("uv"), champOM = $("om"), blocJeudi = $("bloc-jeudi");
+
+  function estJeudi() {
+    var p = champDate.value.split("-");
+    if (p.length !== 3 || !p[0]) return false;
+    return new Date(+p[0], +p[1] - 1, +p[2]).getDay() === 4;
+  }
+  function majJeudi() {
+    var jeudi = estJeudi();
+    blocJeudi.hidden = !jeudi;
+    if (!jeudi) {
+      [champUV, champOM].forEach(function (c) { c.value = ""; c.classList.remove("invalide"); });
+      $("err-uv").textContent = ""; $("err-om").textContent = "";
+    }
+  }
+
+  function aujourdhui() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var j = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + j;
+  }
+  function initDate() {
+    champDate.value = aujourdhui();
+    champDate.max = aujourdhui();
+    majJeudi();
+  }
+  initDate();
+
+  // Séparateur de milliers pendant la saisie
+  function formater(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f");
+  }
+  [champMontant, champUV, champOM].forEach(function (c) {
+    c.addEventListener("input", function () {
+      var chiffres = c.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+      c.value = chiffres ? formater(chiffres) : "";
+    });
+  });
+  champDate.addEventListener("input", majJeudi);
+  champDate.addEventListener("change", majJeudi);
+
+  function erreur(champ, idErr, message) {
+    $(idErr).textContent = message;
+    champ.classList.toggle("invalide", !!message);
+    return !message;
+  }
+
+  function dateLisible(iso) {
+    var p = iso.split("-");
+    return p[2] + "/" + p[1] + "/" + p[0];
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var brut = champMontant.value.replace(/\D/g, "");
+    var ok = true;
+    ok = erreur(champService, "err-service", champService.value ? "" : "Choisissez un point de service.") && ok;
+    ok = erreur(champDate, "err-date",
+      !champDate.value ? "Indiquez la date." :
+      champDate.value > aujourdhui() ? "La date ne peut pas être dans le futur." : "") && ok;
+    ok = erreur(champMontant, "err-montant", brut === "" ? "Saisissez le montant en GNF." : "") && ok;
+    var uv = champUV.value.replace(/\D/g, ""), om = champOM.value.replace(/\D/g, "");
+    var jeudi = estJeudi();
+    if (jeudi) {
+      ok = erreur(champUV, "err-uv", uv === "" ? "Saisissez le montant UV Credit Money (0 si aucun)." : "") && ok;
+      ok = erreur(champOM, "err-om", om === "" ? "Saisissez le montant Orange Money (0 si aucun)." : "") && ok;
+    }
+    if (!ok) return;
+
+    $("r-service").textContent = champService.value;
+    $("r-date").textContent = dateLisible(champDate.value);
+    $("r-montant").textContent = formater(brut) + " GNF";
+    $("r-uv-ligne").hidden = !jeudi;
+    $("r-om-ligne").hidden = !jeudi;
+    if (jeudi) {
+      $("r-uv").textContent = formater(uv) + " GNF";
+      $("r-om").textContent = formater(om) + " GNF";
+    }
+    form.classList.add("cache");
+    recap.classList.add("visible");
+    $("msg-copie").textContent = "";
+    var codeService = /\((\d+)\)\s*$/.exec(champService.value);
+    var entree = {
+      code: codeService ? +codeService[1] : null,
+      service: champService.value,
+      date: champDate.value,
+      montant: +brut,
+      jeudi: jeudi,
+      uv: jeudi ? +uv : null,
+      om: jeudi ? +om : null,
+      envoye: new Date().toISOString()
+    };
+    var sauve = enregistrer(entree);
+    if (!sauve) {
+      $("msg-copie").textContent = "Cet envoi n’a pas pu être ajouté à l’historique : stockage indisponible sur ce navigateur.";
+    }
+    if (API_URL) {
+      fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entree) })
+        .then(function (r) { if (!r.ok) throw new Error("http"); })
+        .catch(function () {
+          $("msg-copie").textContent = "La remontée n’a pas pu être transmise à la base de données. Vérifiez la connexion.";
+        });
+    }
+  });
+
+  $("effacer").addEventListener("click", function () {
+    setTimeout(function () {
+      initDate();
+      ["err-service", "err-date", "err-montant", "err-uv", "err-om"].forEach(function (i) { $(i).textContent = ""; });
+      [champService, champDate, champMontant, champUV, champOM].forEach(function (c) { c.classList.remove("invalide"); });
+    }, 0);
+  });
+
+  $("nouvelle").addEventListener("click", function () {
+    form.reset();
+    initDate();
+    recap.classList.remove("visible");
+    form.classList.remove("cache");
+    champService.focus();
+  });
+
+  // Historique des envois (conservé sur cet appareil, dans ce navigateur)
+  var CLE = "remontees_historique_v1";
+  var histo = $("historique"), pied = $("pied");
+
+  function lireHisto() {
+    try {
+      var v = JSON.parse(localStorage.getItem(CLE) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+  function enregistrer(entree) {
+    try {
+      var h = lireHisto();
+      h.unshift(entree);
+      localStorage.setItem(CLE, JSON.stringify(h));
+      return true;
+    } catch (e) { return false; }
+  }
+  function ligne(parent, libelle, valeur) {
+    var d = document.createElement("div"); d.className = "ligne";
+    var a = document.createElement("span"); a.textContent = libelle;
+    var b = document.createElement("strong"); b.textContent = formater(valeur) + " GNF";
+    d.appendChild(a); d.appendChild(b); parent.appendChild(d);
+  }
+  function afficherHisto() {
+    var h = lireHisto(), liste = $("liste");
+    liste.textContent = "";
+    $("compte").textContent = h.length === 0
+      ? "Aucune remontée envoyée pour le moment. Vos envois apparaîtront ici."
+      : h.length + (h.length > 1 ? " remontées envoyées" : " remontée envoyée");
+    h.forEach(function (e) {
+      var li = document.createElement("li"); li.className = "item";
+      var tete = document.createElement("div"); tete.className = "item-tete";
+      var nom = document.createElement("strong"); nom.textContent = e.service;
+      var jour = document.createElement("span"); jour.textContent = dateLisible(e.date);
+      tete.appendChild(nom); tete.appendChild(jour); li.appendChild(tete);
+      ligne(li, "Encaisse physique", e.montant);
+      if (e.jeudi) {
+        ligne(li, "UV Credit Money", e.uv);
+        ligne(li, "Orange Money", e.om);
+      }
+      var quand = new Date(e.envoye);
+      if (!isNaN(quand)) {
+        var p = document.createElement("p"); p.className = "envoye";
+        p.textContent = "Envoyé le " + quand.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+        li.appendChild(p);
+      }
+      liste.appendChild(li);
+    });
+  }
+  $("btn-histo").addEventListener("click", function () {
+    form.classList.add("cache");
+    recap.classList.remove("visible");
+    pied.hidden = true;
+    afficherHisto();
+    histo.classList.add("visible");
+    window.scrollTo(0, 0);
+  });
+  $("retour").addEventListener("click", function () {
+    histo.classList.remove("visible");
+    form.classList.remove("cache");
+    pied.hidden = false;
+  });
+
+  $("imprimer").addEventListener("click", function () { window.print(); });
+
+  $("copier").addEventListener("click", function () {
+    var texte = "Remontée d’encaisse physique\n" +
+      "Point de service : " + $("r-service").textContent + "\n" +
+      "Date : " + $("r-date").textContent + "\n" +
+      "Montant : " + $("r-montant").textContent;
+    if (!$("r-uv-ligne").hidden) {
+      texte += "\nUV Credit Money : " + $("r-uv").textContent +
+        "\nOrange Money : " + $("r-om").textContent;
+    }
+    var msg = $("msg-copie");
+    function ok() { msg.textContent = "Récapitulatif copié."; }
+    function ko() { msg.textContent = "Copie impossible. Sélectionnez le texte manuellement."; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texte).then(ok, ko);
+    } else { ko(); }
+  });
+})();
+</script>
+</body>
+</html>
