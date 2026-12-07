@@ -263,9 +263,11 @@
 <script>
 (function () {
   /* ====== CONFIGURATION ======
-     API_URL : adresse de la future base de données (reçoit chaque remontée en POST, au format JSON).
+     API_URL : adresse de la base de données Firebase, terminée par /remontees.json
+     (exemple : https://VOTRE-PROJET-default-rtdb.firebaseio.com/remontees.json).
+     Chaque remontée y est envoyée en POST, au format JSON.
      Laissée vide, la remontée est seulement conservée dans l’historique de cet appareil. */
-  var API_URL = "";
+  var API_URL = "https://association-nantamba-default-rtdb.europe-west1.firebasedatabase.app/remontees.json";
 
   var $ = function (id) { return document.getElementById(id); };
   var form = $("formulaire"), recap = $("recap");

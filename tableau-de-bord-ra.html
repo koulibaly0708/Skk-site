@@ -95,9 +95,10 @@ button.sec{background:transparent;color:var(--accent)}
 <script>
 (function () {
   /* ====== CONFIGURATION ======
-     API_URL : adresse de la future base de données (GET, renvoie la liste JSON des remontées).
+     API_URL : adresse de la base de données Firebase, terminée par /remontees.json
+     (exemple : https://VOTRE-PROJET-default-rtdb.firebaseio.com/remontees.json).
      Laissée vide, le tableau lit les remontées enregistrées sur cet appareil par le formulaire. */
-  var API_URL = "";
+  var API_URL = "https://association-nantamba-default-rtdb.europe-west1.firebasedatabase.app/remontees.json";
   var ACTUALISATION_SECONDES = 60;
   var CLE = "remontees_historique_v1";
 
@@ -122,8 +123,9 @@ button.sec{background:transparent;color:var(--accent)}
       try {
         var r = await fetch(API_URL, { cache: "no-store" });
         if (!r.ok) throw new Error("http");
-        var j = await r.json();
-        base = (Array.isArray(j) ? j : (j.data || [])).map(norm);
+        var j = (await r.json()) || {};
+        /* Firebase renvoie un objet { identifiant: remontée } ; une liste simple est aussi acceptée. */
+        base = (Array.isArray(j) ? j : (j.data || Object.keys(j).map(function (k) { return j[k]; }))).map(norm);
         source = "Base de données";
       } catch (e) { base = []; erreurSource = "Base de données injoignable."; }
     } else {
