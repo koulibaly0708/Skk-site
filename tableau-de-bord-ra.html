@@ -108,7 +108,8 @@ button.sec{background:transparent;color:var(--accent)}
 
   function fmt(n) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); }
   function aujourdhui() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  function jeudi(iso) { var p = (iso || "").split("-"); return p.length === 3 && new Date(+p[0], +p[1] - 1, +p[2]).getDay() === 4; }
+  /* UV Credit Money et Orange Money se remontent le MERCREDI (getDay() === 3). Le champ stocké reste nommé « jeudi » (compatibilité avec l'historique). */
+  function jeudi(iso) { var p = (iso || "").split("-"); return p.length === 3 && new Date(+p[0], +p[1] - 1, +p[2]).getDay() === 3; }
   function cell(tr, txt, cls) { var td = document.createElement("td"); td.textContent = txt; if (cls) td.className = cls; tr.appendChild(td); return td; }
 
   /* Format commun avec le formulaire : { code, service, date, montant, jeudi, uv, om, envoye } */
@@ -137,7 +138,7 @@ button.sec{background:transparent;color:var(--accent)}
   }
 
   function rendu() {
-    var toutes = base, d = $("jour").value, jeu = jeudi(d), par = {};
+    var toutes = base, d = $("jour").value, jeu = jeudi(d) || base.some(function (x) { return x.date === d && x.jeudi; }), par = {};
     document.body.classList.toggle("jeudi", jeu);
     toutes.forEach(function (e) {
       if (e.date === d && (!par[e.code] || e.envoye > par[e.code].envoye)) par[e.code] = e;

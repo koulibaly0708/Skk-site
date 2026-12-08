@@ -194,7 +194,7 @@
     </div>
 
     <div class="jeudi" id="bloc-jeudi" hidden>
-      <p>Champs supplémentaires du jeudi</p>
+      <p>Champs supplémentaires du mercredi</p>
       <div class="champ">
         <label for="uv"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>UV Credit Money</label>
         <div class="montant">
@@ -274,10 +274,12 @@
   var champDate = $("date"), champMontant = $("montant"), champService = $("service");
   var champUV = $("uv"), champOM = $("om"), blocJeudi = $("bloc-jeudi");
 
+  /* UV Credit Money et Orange Money se remontent le MERCREDI (getDay() === 3).
+     Le champ stocké reste nommé « jeudi » pour rester compatible avec l'historique existant. */
   function estJeudi() {
     var p = champDate.value.split("-");
     if (p.length !== 3 || !p[0]) return false;
-    return new Date(+p[0], +p[1] - 1, +p[2]).getDay() === 4;
+    return new Date(+p[0], +p[1] - 1, +p[2]).getDay() === 3;
   }
   function majJeudi() {
     var jeudi = estJeudi();
